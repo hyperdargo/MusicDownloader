@@ -17,12 +17,14 @@
   <img src="https://img.shields.io/badge/macOS-000000?style=flat-square&logo=apple&logoColor=white" alt="macOS"/>
   <img src="https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black" alt="Linux"/>
   <img src="https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android"/>
+  <img src="https://img.shields.io/badge/Rust-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust"/>
   <img src="https://img.shields.io/badge/YouTube-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="YouTube"/>
   <img src="https://img.shields.io/badge/Spotify-1DB954?style=flat-square&logo=spotify&logoColor=white" alt="Spotify"/>
 </p>
 
 [Features](#-features) •
 [Quick start](#-quick-start) •
+[Windows installer](#-windows-installer-rust) •
 [Android](#-android-app) •
 [How to use](#-how-to-use) •
 [How it works](#%EF%B8%8F-how-it-works) •
@@ -114,6 +116,46 @@ pip install -r requirements.txt
 python main.py          # or: python -m musicdownloader
 ```
 
+</details>
+
+---
+
+## 🪟 Windows installer (Rust)
+
+A native Windows version written in **Rust** with **[Tauri](https://tauri.app)** is in [`rust-desktop/`](rust-desktop). It comes as a normal `.exe` installer and needs no Python.
+
+<p>
+  <a href="https://github.com/hyperdargo/MusicDownloader/releases?q=windows&expanded=true">
+    <img src="https://img.shields.io/badge/Download-Windows%20Installer-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows installer"/>
+  </a>
+</p>
+
+1. Open **[Releases](https://github.com/hyperdargo/MusicDownloader/releases?q=windows&expanded=true)** and download **`MusicDownloader-Setup-…-x64.exe`** from the newest **🪟 Windows** release.
+2. Run it. It installs for your user account (no admin needed) and adds Start-menu and desktop shortcuts.
+3. If SmartScreen shows *"Windows protected your PC"*, click **More info → Run anyway**. The installer isn't code-signed.
+
+<img src="docs/rust-desktop.png" alt="Rust desktop app" width="820"/>
+
+**Why use the Rust version?**
+- ⚡ **Small and fast**: a native Rust backend with the system WebView2. No Python runtime.
+- 📦 **Everything is included**: yt-dlp, ffmpeg and deno (the JavaScript runtime yt-dlp needs for YouTube).
+- 🔄 **yt-dlp updates itself** once a day.
+- Same features as the Python app: search, YouTube and Spotify links, MP3 with cover art and tags, quality setting, three parallel downloads, cancel and retry, and playlist subfolders.
+
+<details>
+<summary><b>Build it yourself</b></summary>
+
+You need [Rust](https://rustup.rs), [Node.js](https://nodejs.org) and, on Windows, the WebView2 runtime (already on Windows 10/11).
+
+```bash
+cd rust-desktop
+npm install
+# put yt-dlp.exe, ffmpeg.exe, ffprobe.exe, deno.exe into src-tauri/bin/
+npx tauri build          # installer → src-tauri/target/release/bundle/nsis/
+npx tauri dev            # run in development mode (uses yt-dlp/ffmpeg from PATH)
+```
+
+GitHub Actions builds the installer automatically ([`.github/workflows/windows-desktop.yml`](.github/workflows/windows-desktop.yml)).
 </details>
 
 ---
@@ -210,6 +252,9 @@ MusicDownloader/
 ├── build_exe.bat            # Build a standalone Windows .exe
 ├── requirements.txt
 ├── docs/                    # Logo + screenshot
+├── rust-desktop/            # 🪟 Rust + Tauri desktop app (Windows installer)
+│   ├── ui/                  # HTML / CSS / JS interface
+│   └── src-tauri/src/       # Rust: engine.rs, sources.rs, downloader.rs, lib.rs
 ├── android/                 # 📱 Android app (Kotlin + Jetpack Compose)
 │   └── app/src/main/java/com/hyperdargo/musicdownloader/
 │       ├── ui/MainScreen.kt # Search, downloads & settings screens
@@ -225,6 +270,8 @@ MusicDownloader/
     ├── downloader.py        # yt-dlp + ffmpeg → MP3, tags, cover art
     └── theme.py             # Dark theme
 ```
+
+**Windows (Rust):** Rust · Tauri 2 · Tokio · reqwest · id3 · yt-dlp · ffmpeg · deno
 
 **Android:** Kotlin · Jetpack Compose · Material 3 · [youtubedl-android](https://github.com/JunkFood02/youtubedl-android) · Coil · OkHttp
 

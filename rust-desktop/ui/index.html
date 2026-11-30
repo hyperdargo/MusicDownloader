@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MusicDownloader</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 128 128" aria-hidden="true">
+          <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3be477"/><stop offset="1" stop-color="#14a94a"/></linearGradient></defs>
+          <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#lg)"/>
+          <path d="M52 34v42.5a13 13 0 1 0 8 12V50l30-7v26.5a13 13 0 1 0 8 12V26z" fill="#06140b"/>
+        </svg>
+        <h1><span class="accent">Music</span>Downloader</h1>
+        <span class="muted small" id="engine">always MP3</span>
+      </div>
+      <div class="controls">
+        <label class="muted small" for="quality">Quality</label>
+        <select id="quality">
+          <option value="320">320 kbps (best)</option>
+          <option value="256">256 kbps</option>
+          <option value="192">192 kbps</option>
+          <option value="128">128 kbps (small)</option>
+        </select>
+        <button id="folderBtn" class="btn" title="Choose where MP3 files are saved">📁 <span id="folderLabel">…</span></button>
+        <button id="openFolder" class="btn">Open folder</button>
+      </div>
+    </header>
+
+    <form class="searchbar" id="searchForm" autocomplete="off">
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.96 12.06l4.24 4.24-1.42 1.42-4.24-4.24A7.5 7.5 0 1 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z"/></svg>
+        <input id="query" type="text" spellcheck="false"
+          placeholder="Search a song or artist — or paste a YouTube / Spotify link (song, playlist, album)" />
+        <button type="button" id="clearBtn" class="icon-btn hidden" title="Clear">✕</button>
+      </div>
+      <button type="submit" id="searchBtn" class="btn primary big">Search</button>
+    </form>
+    <div id="prep" class="prep hidden"><div class="bar indeterminate"><i></i></div><span id="prepText"></span></div>
+
+    <main class="body">
+      <section class="panel results">
+        <div class="panel-head">
+          <div class="title-wrap">
+            <h2 id="resultsTitle">Discover music</h2>
+            <span id="resultsCount" class="muted small"></span>
+          </div>
+          <label class="check hidden" id="selectAllWrap"><input type="checkbox" id="selectAll" /><span></span>Select all</label>
+          <button id="dlSelected" class="btn primary" disabled>Download selected</button>
+        </div>
+        <label class="check sub hidden" id="subfolderWrap"><input type="checkbox" id="subfolder" /><span></span>Save playlists / albums in their own folder</label>
+        <div id="error" class="error hidden"></div>
+        <div class="list" id="results">
+          <div class="empty" id="emptyResults">
+            <div class="empty-icon">♫</div>
+            <h3>Find your music</h3>
+            <p>Search for any song or artist, or paste a link:</p>
+            <ul>
+              <li><b class="yt">YouTube</b> video — <code>youtube.com/watch?v=…</code></li>
+              <li><b class="yt">YouTube</b> playlist — <code>youtube.com/playlist?list=…</code></li>
+              <li><b class="sp">Spotify</b> track, album or playlist — <code>open.spotify.com/…</code></li>
+            </ul>
+            <p class="accent">Everything is saved as MP3 with cover art.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel downloads">
+        <div class="panel-head">
+          <div class="title-wrap">
+            <h2>Downloads</h2>
+            <span id="dlCount" class="muted small"></span>
+          </div>
+          <button id="clearFinished" class="btn ghost">Clear finished</button>
+        </div>
+        <div class="list" id="downloads">
+          <div class="empty small-empty" id="emptyDownloads">Nothing downloading yet</div>
+        </div>
+      </section>
+    </main>
+    <footer class="status" id="status">Ready</footer>
+  </div>
+
+  <template id="resultTpl">
+    <div class="card result">
+      <label class="check"><input type="checkbox" /><span></span></label>
+      <div class="thumb"><img alt="" loading="lazy" /></div>
+      <div class="info">
+        <div class="t-title"></div>
+        <div class="t-meta"><b class="badge"></b><span class="meta"></span></div>
+      </div>
+      <button class="btn row-dl">↓ MP3</button>
+    </div>
+  </template>
+
+  <template id="dlTpl">
+    <div class="card dl">
+      <div class="thumb sq"><img alt="" /></div>
+      <div class="info">
+        <div class="t-title"></div>
+        <div class="bar"><i></i></div>
+        <div class="t-status"></div>
+      </div>
+      <button class="icon-btn action" title="Cancel">✕</button>
+    </div>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
