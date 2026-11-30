@@ -1,62 +1,261 @@
-# ♫ MusicDownloader
+<div align="center">
 
-A desktop app for finding music and saving it as **MP3**. You can search by song or artist, or paste a link to a YouTube video or playlist, or a Spotify track, album or playlist.
+<img src="docs/logo.svg" width="110" alt="MusicDownloader logo"/>
 
-![screenshot](docs/screenshot.png)
+# MusicDownloader
 
-## Features
+**Search any song, or paste a YouTube or Spotify link, and save it as an MP3 with cover art and tags.**
 
-- **Search** YouTube by song name or artist, with thumbnails, channel and duration
-- **Paste a link**:
-  - YouTube video (`youtube.com/watch?v=…`, `youtu.be/…`, `music.youtube.com/…`)
-  - YouTube playlist (`youtube.com/playlist?list=…`)
-  - Spotify track, album or playlist (`open.spotify.com/…`). Spotify only provides the song list. The app finds each song on YouTube and downloads it from there.
-- **Every download is saved as MP3**, with cover art and title, artist and album tags
-- **Quality setting**: 320, 256, 192 or 128 kbps
-- **Download one song, a selection, or a whole playlist.** Three downloads run at a time, each with its own progress bar and a cancel button.
-- **Playlists and albums can go into their own subfolder**
-- **Songs already in the folder are skipped**
-- Your save folder and quality choice are remembered between runs
-- **No ffmpeg install needed.** If ffmpeg isn't on your system, the app uses the copy bundled with `imageio-ffmpeg`.
+<p>
+  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+"/>
+  <img src="https://img.shields.io/badge/UI-PySide6%20(Qt)-41CD52?style=for-the-badge&logo=qt&logoColor=white" alt="PySide6"/>
+  <img src="https://img.shields.io/badge/Output-MP3-1ED760?style=for-the-badge&logo=musicbrainz&logoColor=black" alt="MP3"/>
+  <img src="https://img.shields.io/badge/License-MIT-f5c542?style=for-the-badge" alt="MIT License"/>
+</p>
+<p>
+  <img src="https://img.shields.io/badge/Windows-0078D6?style=flat-square&logo=windows&logoColor=white" alt="Windows"/>
+  <img src="https://img.shields.io/badge/macOS-000000?style=flat-square&logo=apple&logoColor=white" alt="macOS"/>
+  <img src="https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black" alt="Linux"/>
+  <img src="https://img.shields.io/badge/YouTube-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="YouTube"/>
+  <img src="https://img.shields.io/badge/Spotify-1DB954?style=flat-square&logo=spotify&logoColor=white" alt="Spotify"/>
+</p>
 
-## Run it
+[Features](#-features) •
+[Quick start](#-quick-start) •
+[How to use](#-how-to-use) •
+[How it works](#%EF%B8%8F-how-it-works) •
+[Build .exe](#-build-a-standalone-exe) •
+[FAQ](#-faq--troubleshooting)
 
-You need **Python 3.10 or newer** ([python.org](https://www.python.org/downloads/). On Windows, tick *"Add Python to PATH"* during install).
+<br/>
 
-**Windows:** double-click `run.bat`.
-**macOS / Linux:** run `./run.sh`.
+<img src="docs/screenshot.png" alt="MusicDownloader screenshot" width="900"/>
 
-The first start creates a `.venv` and installs the dependencies, which takes about a minute. Each later start also updates `yt-dlp` so downloads keep working when YouTube changes.
+</div>
 
-To run it manually:
+---
+
+## ✨ Features
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🔍 Find music
+- Search YouTube by **song name or artist**
+- Paste a **YouTube video** or **playlist** link
+- Paste a **Spotify track, album or playlist** link
+- Results show the thumbnail, artist or channel, and length
+
+</td>
+<td width="50%" valign="top">
+
+### ⬇️ Download
+- Download **one song**, the ones you **select**, or a **whole playlist**
+- **3 downloads at once**, each with live progress and speed
+- **Cancel** any download, or **retry** one that failed
+- Songs **already in the folder are skipped**
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 🎧 Always MP3
+- Every file is converted to **MP3**
+- Choose **320 / 256 / 192 / 128 kbps**
+- **Cover art** embedded in the file
+- **Title, artist and album** tags written for you
+
+</td>
+<td width="50%" valign="top">
+
+### 🗂️ Organised
+- Choose any **save folder** (the app remembers it)
+- Playlists and albums can go into **their own subfolder**
+- Clean file names such as `Artist - Title.mp3`
+- **📂 Show in folder** button for every finished download
+
+</td>
+</tr>
+</table>
+
+> [!TIP]
+> **You don't need to install ffmpeg.** If ffmpeg isn't already on your computer, the app uses a copy bundled with the `imageio-ffmpeg` Python package.
+
+---
+
+## 🚀 Quick start
+
+You need **[Python 3.10 or newer](https://www.python.org/downloads/)**. On Windows, tick **"Add Python to PATH"** during install.
 
 ```bash
+git clone https://github.com/hyperdargo/MusicDownloader.git
+cd MusicDownloader
+```
+
+| OS | Start the app |
+|---|---|
+| 🪟 **Windows** | Double-click **`run.bat`** |
+| 🍎 **macOS** / 🐧 **Linux** | Run **`./run.sh`** |
+
+The first start creates a private virtual environment (`.venv`) and installs everything, which takes about a minute. Each later start also updates **yt-dlp** so downloads keep working when YouTube changes.
+
+<details>
+<summary><b>Manual setup (for developers)</b></summary>
+
+```bash
+python -m venv .venv
+# Windows:  .venv\Scripts\activate
+# mac/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-python main.py
+python main.py          # or: python -m musicdownloader
 ```
 
-Files are saved to `Music/MusicDownloader` in your home folder by default. Click the 📁 button to change the folder.
+</details>
 
-## Build a standalone .exe (Windows)
+---
 
-Double-click `build_exe.bat`. It creates `dist\MusicDownloader\MusicDownloader.exe`, which runs without Python installed.
+## 🎵 How to use
 
-## Project layout
+1. **Type a song or artist name**, or **paste a link**, then press <kbd>Enter</kbd>.
+2. Click **`↓ MP3`** on a song to download it, or tick several songs (or **Select all**) and click **Download selected**.
+3. Watch progress in the **Downloads** panel on the right.
+4. Click **📂** on a finished download to open its folder.
+
+**Links you can paste:**
+
+| Source | Example | What you get |
+|---|---|---|
+| YouTube video | `https://www.youtube.com/watch?v=…` · `https://youtu.be/…` | That song |
+| YouTube Music | `https://music.youtube.com/watch?v=…` | That song |
+| YouTube playlist | `https://www.youtube.com/playlist?list=…` | Every song in the playlist |
+| Spotify track | `https://open.spotify.com/track/…` | That song |
+| Spotify album | `https://open.spotify.com/album/…` | Every song on the album |
+| Spotify playlist | `https://open.spotify.com/playlist/…` | Every song in the playlist |
+
+**Settings** (top bar, saved between runs):
+- 🎚️ **Quality**: 320 kbps is the default and gives the best sound. 128 kbps gives the smallest files.
+- 📁 **Save folder**: defaults to `~/Music/MusicDownloader`.
+
+---
+
+## ⚙️ How it works
+
+```mermaid
+flowchart LR
+    A([🔍 Search text / link]) --> B{What is it?}
+    B -- song name --> C[YouTube search]
+    B -- YouTube link --> D[Video / playlist info]
+    B -- Spotify link --> E[Read public Spotify<br/>embed page → song list]
+    E --> F[Find each song<br/>on YouTube]
+    C --> G[⬇️ Download best audio<br/>with yt-dlp]
+    D --> G
+    F --> G
+    G --> H[🎛️ ffmpeg → MP3<br/>chosen bitrate]
+    H --> I[🖼️ Embed cover art<br/>🏷️ Write tags]
+    I --> J([💾 Artist - Title.mp3])
+```
+
+- **Spotify** only provides the song list (title, artist, album). Spotify audio is DRM-protected, so the app searches YouTube for `Artist - Title`, downloads the best match, and tags the MP3 with the Spotify details. No Spotify account or API key is needed.
+- **All network work runs in background threads**, so the window never freezes.
+
+---
+
+## 📦 Build a standalone `.exe`
+
+On Windows, double-click **`build_exe.bat`**. It uses PyInstaller to create:
 
 ```
-main.py                       entry point
-musicdownloader/
-  app.py                      main window
-  widgets.py                  result cards, download cards, thumbnails
-  workers.py                  background search and download jobs
-  sources.py                  YouTube search and links, Spotify link reading
-  downloader.py               yt-dlp + ffmpeg → MP3, tags, cover art
-  theme.py                    dark theme
+dist\MusicDownloader\MusicDownloader.exe
 ```
 
-## Notes
+Zip the `dist\MusicDownloader` folder and share it. It runs on Windows without Python installed.
 
-- Spotify links are read from Spotify's public embed page, so no account or API key is needed. Very large playlists may only show their first ~100 songs.
-- A Spotify song is matched by searching YouTube for "Artist - Title". The match is usually right, but not always.
-- If downloads start failing, update yt-dlp with `pip install -U yt-dlp`. `run.bat` and `run.sh` already do this on every start.
-- Only download music you have the right to download, and respect YouTube's and Spotify's terms and your local copyright laws.
+---
+
+## 🗂️ Project structure
+
+```
+MusicDownloader/
+├── main.py                  # Entry point
+├── run.bat / run.sh         # One-click launchers (set up the venv on first start)
+├── build_exe.bat            # Build a standalone Windows .exe
+├── requirements.txt
+├── docs/                    # Logo + screenshot
+└── musicdownloader/
+    ├── app.py               # Main window & app logic
+    ├── widgets.py           # Result cards, download cards, thumbnails
+    ├── workers.py           # Background search & download jobs
+    ├── sources.py           # YouTube search/links + Spotify link reader
+    ├── downloader.py        # yt-dlp + ffmpeg → MP3, tags, cover art
+    └── theme.py             # Dark theme
+```
+
+**Built with:** [PySide6](https://doc.qt.io/qtforpython/) · [yt-dlp](https://github.com/yt-dlp/yt-dlp) · [ffmpeg](https://ffmpeg.org/) via [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg) · [mutagen](https://github.com/quodlibet/mutagen) · [requests](https://requests.readthedocs.io/)
+
+---
+
+## ❓ FAQ / Troubleshooting
+
+<details>
+<summary><b>Downloads suddenly fail with "Sign in to confirm", "HTTP 403" or similar</b></summary>
+
+YouTube changes often. Update yt-dlp:
+
+```bash
+pip install -U yt-dlp
+```
+
+`run.bat` and `run.sh` already do this every time the app starts.
+</details>
+
+<details>
+<summary><b>A Spotify song downloaded the wrong version</b></summary>
+
+Spotify songs are matched on YouTube by `Artist - Title`, which is usually right but not always. Search for the song by name in the app and pick the exact video you want.
+</details>
+
+<details>
+<summary><b>My Spotify playlist only shows about 100 songs</b></summary>
+
+The app reads Spotify's public embed page, which lists up to about 100 songs. For bigger playlists, split them into smaller ones, or use a YouTube playlist instead.
+</details>
+
+<details>
+<summary><b>"ffmpeg not found" or "MP3 file was not created"</b></summary>
+
+Reinstall the bundled ffmpeg with `pip install -U imageio-ffmpeg`, or install ffmpeg on your system (`winget install ffmpeg`, `brew install ffmpeg` or `sudo apt install ffmpeg`).
+</details>
+
+<details>
+<summary><b>The app window doesn't open on Linux</b></summary>
+
+Install the Qt system libraries, for example `sudo apt install libegl1 libxkbcommon0 libxcb-cursor0`.
+</details>
+
+---
+
+## 🛣️ Roadmap
+
+- [ ] Built-in audio preview before downloading
+- [ ] Download history
+- [ ] Light theme
+- [ ] Optional formats (M4A / FLAC / OPUS)
+
+---
+
+## ⚖️ Disclaimer
+
+This project is for **personal and educational use**. Only download content you have the right to download, and respect the Terms of Service of YouTube and Spotify and the copyright laws in your country. The authors are not responsible for how this software is used.
+
+## 📄 License
+
+Released under the [MIT License](LICENSE).
+
+<div align="center">
+<br/>
+Made with 💚 by <a href="https://github.com/hyperdargo">hyperdargo</a>
+<br/><br/>
+⭐ <b>If you like it, give the repo a star!</b> ⭐
+</div>
