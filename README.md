@@ -7,10 +7,15 @@
 **Search any song, or paste a YouTube or Spotify link, and save it as an MP3 with cover art and tags.**
 
 <p>
-  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+"/>
-  <img src="https://img.shields.io/badge/UI-PySide6%20(Qt)-41CD52?style=for-the-badge&logo=qt&logoColor=white" alt="PySide6"/>
+  <img src="https://img.shields.io/badge/Rust-Tauri%202-000000?style=for-the-badge&logo=rust&logoColor=white" alt="Rust + Tauri"/>
+  <img src="https://img.shields.io/badge/Kotlin-Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin + Compose"/>
+  <img src="https://img.shields.io/badge/Python-PySide6-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python + PySide6"/>
   <img src="https://img.shields.io/badge/Output-MP3-1ED760?style=for-the-badge&logo=musicbrainz&logoColor=black" alt="MP3"/>
   <img src="https://img.shields.io/badge/License-MIT-f5c542?style=for-the-badge" alt="MIT License"/>
+</p>
+<p>
+  <a href="https://github.com/hyperdargo/MusicDownloader/actions/workflows/windows-desktop.yml"><img src="https://github.com/hyperdargo/MusicDownloader/actions/workflows/windows-desktop.yml/badge.svg" alt="Windows build"/></a>
+  <a href="https://github.com/hyperdargo/MusicDownloader/actions/workflows/android.yml"><img src="https://github.com/hyperdargo/MusicDownloader/actions/workflows/android.yml/badge.svg" alt="Android build"/></a>
 </p>
 <p>
   <img src="https://img.shields.io/badge/Windows-0078D6?style=flat-square&logo=windows&logoColor=white" alt="Windows"/>
@@ -22,20 +27,56 @@
   <img src="https://img.shields.io/badge/Spotify-1DB954?style=flat-square&logo=spotify&logoColor=white" alt="Spotify"/>
 </p>
 
+[Download](#%EF%B8%8F-download) •
 [Features](#-features) •
-[Quick start](#-quick-start) •
-[Windows installer](#-windows-installer-rust) •
+[Windows (Rust)](#-windows-installer-rust) •
 [Android](#-android-app) •
+[Python](#-python-app-windows--macos--linux) •
 [How to use](#-how-to-use) •
 [How it works](#%EF%B8%8F-how-it-works) •
-[Build .exe](#-build-a-standalone-exe) •
+[Build](#-build-a-standalone-exe-python-version) •
 [FAQ](#-faq--troubleshooting)
 
 <br/>
 
-<img src="docs/screenshot.png" alt="MusicDownloader screenshot" width="900"/>
+<img src="docs/rust-desktop.png" alt="MusicDownloader screenshot" width="900"/>
 
 </div>
+
+---
+
+## ⬇️ Download
+
+There are **three apps** with the same features. Pick the one for your device:
+
+<table>
+<tr>
+<th width="33%">🪟 Windows</th>
+<th width="33%">📱 Android</th>
+<th width="33%">🐍 Windows / macOS / Linux</th>
+</tr>
+<tr>
+<td align="center" valign="top">
+<b>Rust desktop app</b><br/><sub>Recommended for Windows</sub><br/><br/>
+<a href="https://github.com/hyperdargo/MusicDownloader/releases?q=windows&expanded=true"><img src="https://img.shields.io/badge/Download-.exe%20Installer-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Windows installer"/></a>
+<br/><br/><sub>Normal installer, no admin needed.<br/>yt-dlp, ffmpeg and deno included.</sub>
+</td>
+<td align="center" valign="top">
+<b>Android app</b><br/><sub>Android 8.0+</sub><br/><br/>
+<a href="https://github.com/hyperdargo/MusicDownloader/releases/latest/download/MusicDownloader-arm64-v8a.apk"><img src="https://img.shields.io/badge/Download-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android APK"/></a>
+<br/><br/><sub>Share links from YouTube / Spotify<br/>straight into the app.</sub>
+</td>
+<td align="center" valign="top">
+<b>Python app</b><br/><sub>Runs anywhere Python runs</sub><br/><br/>
+<a href="#-quick-start"><img src="https://img.shields.io/badge/Run-from%20source-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python"/></a>
+<br/><br/><sub>Double-click <code>run.bat</code> / <code>run.sh</code>.</sub>
+</td>
+</tr>
+</table>
+
+> [!TIP]
+> On Windows, if SmartScreen shows *"Windows protected your PC"*, click **More info → Run anyway**. The installer isn't code-signed.
+> On Android, allow **Install unknown apps** when asked.
 
 ---
 
@@ -89,37 +130,6 @@
 
 ---
 
-## 🚀 Quick start
-
-You need **[Python 3.10 or newer](https://www.python.org/downloads/)**. On Windows, tick **"Add Python to PATH"** during install.
-
-```bash
-git clone https://github.com/hyperdargo/MusicDownloader.git
-cd MusicDownloader
-```
-
-| OS | Start the app |
-|---|---|
-| 🪟 **Windows** | Double-click **`run.bat`** |
-| 🍎 **macOS** / 🐧 **Linux** | Run **`./run.sh`** |
-
-The first start creates a private virtual environment (`.venv`) and installs everything, which takes about a minute. Each later start also updates **yt-dlp** so downloads keep working when YouTube changes.
-
-<details>
-<summary><b>Manual setup (for developers)</b></summary>
-
-```bash
-python -m venv .venv
-# Windows:  .venv\Scripts\activate
-# mac/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-python main.py          # or: python -m musicdownloader
-```
-
-</details>
-
----
-
 ## 🪟 Windows installer (Rust)
 
 A native Windows version written in **Rust** with **[Tauri](https://tauri.app)** is in [`rust-desktop/`](rust-desktop). It comes as a normal `.exe` installer and needs no Python.
@@ -133,8 +143,6 @@ A native Windows version written in **Rust** with **[Tauri](https://tauri.app)**
 1. Open **[Releases](https://github.com/hyperdargo/MusicDownloader/releases?q=windows&expanded=true)** and download **`MusicDownloader-Setup-…-x64.exe`** from the newest **🪟 Windows** release.
 2. Run it. It installs for your user account (no admin needed) and adds Start-menu and desktop shortcuts.
 3. If SmartScreen shows *"Windows protected your PC"*, click **More info → Run anyway**. The installer isn't code-signed.
-
-<img src="docs/rust-desktop.png" alt="Rust desktop app" width="820"/>
 
 **Why use the Rust version?**
 - ⚡ **Small and fast**: a native Rust backend with the system WebView2. No Python runtime.
@@ -185,6 +193,39 @@ There's also a native Android app in [`android/`](android), built with Kotlin an
 
 ---
 
+## 🐍 Python app (Windows / macOS / Linux)
+
+<img src="docs/screenshot.png" alt="Python desktop app" width="760"/>
+
+You need **[Python 3.10 or newer](https://www.python.org/downloads/)**. On Windows, tick **"Add Python to PATH"** during install.
+
+```bash
+git clone https://github.com/hyperdargo/MusicDownloader.git
+cd MusicDownloader
+```
+
+| OS | Start the app |
+|---|---|
+| 🪟 **Windows** | Double-click **`run.bat`** |
+| 🍎 **macOS** / 🐧 **Linux** | Run **`./run.sh`** |
+
+The first start creates a private virtual environment (`.venv`) and installs everything, which takes about a minute. Each later start also updates **yt-dlp** so downloads keep working when YouTube changes.
+
+<details>
+<summary><b>Manual setup (for developers)</b></summary>
+
+```bash
+python -m venv .venv
+# Windows:  .venv\Scripts\activate
+# mac/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python main.py          # or: python -m musicdownloader
+```
+
+</details>
+
+---
+
 ## 🎵 How to use
 
 1. **Type a song or artist name**, or **paste a link**, then press <kbd>Enter</kbd>.
@@ -231,7 +272,7 @@ flowchart LR
 
 ---
 
-## 📦 Build a standalone `.exe`
+## 📦 Build a standalone `.exe` (Python version)
 
 On Windows, double-click **`build_exe.bat`**. It uses PyInstaller to create:
 
