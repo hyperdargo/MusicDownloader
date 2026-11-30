@@ -1,0 +1,83 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Load signing key
+        if: env.KEYSTORE_BASE64 != ''
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Build APKs
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Collect APKs
+        run: |
+          mkdir -p out
+          cd app/build/outputs/apk/release
+          cp app-universal-release.apk   ../../../../../out/MusicDownloader-universal.apk
+          cp app-arm64-v8a-release.apk   ../../../../../out/MusicDownloader-arm64-v8a.apk
+          cp app-armeabi-v7a-release.apk ../../../../../out/MusicDownloader-armeabi-v7a.apk
+          cp app-x86_64-release.apk      ../../../../../out/MusicDownloader-x86_64.apk
+          ls -la ../../../../../out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MusicDownloader-apks
+          path: android/out/*.apk
+
+      - name: Publish release
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v1.0.${{ github.run_number }}
+          name: "📱 Android v1.0.${{ github.run_number }}"
+          make_latest: true
+          files: android/out/*.apk
+          body: |
+            ## 📱 MusicDownloader for Android
+
+            **Which file should I download?**
+            | File | For |
+            |---|---|
+            | **MusicDownloader-arm64-v8a.apk** | ✅ Almost all phones from the last ~7 years |
+            | MusicDownloader-armeabi-v7a.apk | Older / budget 32-bit phones |
+            | MusicDownloader-universal.apk | Works everywhere (bigger download) |
+            | MusicDownloader-x86_64.apk | Emulators / Chromebooks |
+
+            **Install:** open the APK on your phone → allow *Install unknown apps* if asked → Install.
+            Requires Android 8.0+.

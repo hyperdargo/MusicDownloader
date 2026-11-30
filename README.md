@@ -16,12 +16,14 @@
   <img src="https://img.shields.io/badge/Windows-0078D6?style=flat-square&logo=windows&logoColor=white" alt="Windows"/>
   <img src="https://img.shields.io/badge/macOS-000000?style=flat-square&logo=apple&logoColor=white" alt="macOS"/>
   <img src="https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black" alt="Linux"/>
+  <img src="https://img.shields.io/badge/Android-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android"/>
   <img src="https://img.shields.io/badge/YouTube-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="YouTube"/>
   <img src="https://img.shields.io/badge/Spotify-1DB954?style=flat-square&logo=spotify&logoColor=white" alt="Spotify"/>
 </p>
 
 [Features](#-features) •
 [Quick start](#-quick-start) •
+[Android](#-android-app) •
 [How to use](#-how-to-use) •
 [How it works](#%EF%B8%8F-how-it-works) •
 [Build .exe](#-build-a-standalone-exe) •
@@ -116,6 +118,31 @@ python main.py          # or: python -m musicdownloader
 
 ---
 
+## 📱 Android app
+
+There's also a native Android app in [`android/`](android), built with Kotlin and Jetpack Compose. It works the same way as the desktop app: search, paste a YouTube or Spotify link, and save as MP3 with cover art.
+
+<p>
+  <a href="https://github.com/hyperdargo/MusicDownloader/releases/latest">
+    <img src="https://img.shields.io/badge/Download-APK-1ED760?style=for-the-badge&logo=android&logoColor=black" alt="Download APK"/>
+  </a>
+</p>
+
+1. Open **[Releases → latest](https://github.com/hyperdargo/MusicDownloader/releases/latest)** on your phone.
+2. Download **`MusicDownloader-arm64-v8a.apk`**, which fits almost every phone. `universal` works on any phone but is a bigger download.
+3. Open the file and allow **Install unknown apps** if Android asks. Android 8.0 or newer is required.
+
+**Android extras:**
+- 📤 **Share to download**: in the YouTube or Spotify app, tap **Share → MusicDownloader** and the song or playlist opens in the app.
+- 🔔 **Downloads keep running in the background**, with a progress notification.
+- 📂 **Files are saved to `Music/MusicDownloader`**, so they show up in any music player.
+- 🔄 **The download engine updates itself** once a day, so it keeps up with YouTube changes.
+
+> [!NOTE]
+> GitHub Actions builds the APK automatically ([`.github/workflows/android.yml`](.github/workflows/android.yml)) on every change to `android/`. To build it yourself, open `android/` in Android Studio, or run `./gradlew assembleRelease`.
+
+---
+
 ## 🎵 How to use
 
 1. **Type a song or artist name**, or **paste a link**, then press <kbd>Enter</kbd>.
@@ -183,6 +210,13 @@ MusicDownloader/
 ├── build_exe.bat            # Build a standalone Windows .exe
 ├── requirements.txt
 ├── docs/                    # Logo + screenshot
+├── android/                 # 📱 Android app (Kotlin + Jetpack Compose)
+│   └── app/src/main/java/com/hyperdargo/musicdownloader/
+│       ├── ui/MainScreen.kt # Search, downloads & settings screens
+│       ├── Sources.kt       # YouTube / Spotify lookup
+│       ├── Downloader.kt    # yt-dlp + ffmpeg → MP3
+│       ├── DownloadQueue.kt # Parallel download queue
+│       └── DownloadService.kt # Background downloads + notification
 └── musicdownloader/
     ├── app.py               # Main window & app logic
     ├── widgets.py           # Result cards, download cards, thumbnails
@@ -192,7 +226,9 @@ MusicDownloader/
     └── theme.py             # Dark theme
 ```
 
-**Built with:** [PySide6](https://doc.qt.io/qtforpython/) · [yt-dlp](https://github.com/yt-dlp/yt-dlp) · [ffmpeg](https://ffmpeg.org/) via [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg) · [mutagen](https://github.com/quodlibet/mutagen) · [requests](https://requests.readthedocs.io/)
+**Android:** Kotlin · Jetpack Compose · Material 3 · [youtubedl-android](https://github.com/JunkFood02/youtubedl-android) · Coil · OkHttp
+
+**Desktop built with:** [PySide6](https://doc.qt.io/qtforpython/) · [yt-dlp](https://github.com/yt-dlp/yt-dlp) · [ffmpeg](https://ffmpeg.org/) via [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg) · [mutagen](https://github.com/quodlibet/mutagen) · [requests](https://requests.readthedocs.io/)
 
 ---
 
