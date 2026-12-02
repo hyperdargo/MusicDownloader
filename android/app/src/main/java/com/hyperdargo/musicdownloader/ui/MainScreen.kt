@@ -165,6 +165,7 @@ fun MainScreen(vm: MainViewModel, onOpen: (String) -> Unit) {
     }
 
     if (showSettings) SettingsSheet(vm) { showSettings = false }
+    UpdateDialog()
 }
 
 // --------------------------------------------------------------------------- Search
@@ -581,6 +582,8 @@ private fun SettingsSheet(vm: MainViewModel, onDismiss: () -> Unit) {
             }
             HorizontalDivider(Modifier.padding(vertical = 14.dp), color = Surface3)
             YouTubeSignInSection()
+            HorizontalDivider(Modifier.padding(vertical = 14.dp), color = Surface3)
+            AppUpdateSection()
             HorizontalDivider(Modifier.padding(vertical = 14.dp), color = Surface3)
             Text("Files are saved to", style = MaterialTheme.typography.bodySmall, color = Muted)
             Text(Storage.displayPath, fontWeight = FontWeight.SemiBold)

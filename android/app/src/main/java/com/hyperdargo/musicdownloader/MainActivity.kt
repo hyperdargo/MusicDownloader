@@ -27,7 +27,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         askPermissions()
-        if (savedInstanceState == null) handleShare(intent)
+        if (savedInstanceState == null) {
+            handleShare(intent)
+            Updater.checkInBackground(this)
+        }
         setContent {
             AppTheme {
                 MainScreen(vm, onOpen = ::openFile)

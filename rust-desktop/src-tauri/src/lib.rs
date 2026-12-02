@@ -1,6 +1,7 @@
 mod downloader;
 mod engine;
 mod sources;
+mod updater;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -45,6 +46,8 @@ struct AppState {
     jobs: Mutex<HashMap<u64, Arc<Cancel>>>,
     sem: Arc<Semaphore>,
     next_job: AtomicU64,
+    /// Last update found by `check_update`; `install_update` only installs this one.
+    update: Mutex<Option<updater::UpdateInfo>>,
 }
 
 /// yt-dlp / ffmpeg / deno, prepared once (first call waits for it).
@@ -198,6 +201,25 @@ fn open_folder(app: AppHandle, path: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn check_update(app: AppHandle, state: State<'_, AppState>) -> Result<Option<updater::UpdateInfo>, String> {
+    let current = app.package_info().version.to_string();
+    let found = updater::check(&current).await?;
+    *state.update.lock().await = found.clone();
+    Ok(found)
+}
+
+#[tauri::command]
+async fn install_update(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    let info = state.update.lock().await.clone().ok_or("No update to install")?;
+    let active = state.jobs.lock().await.len();
+    if active > 0 {
+        return Err(format!("Wait for the {active} running download(s) to finish first"));
+    }
+    let installer = updater::download(&app, &info).await?;
+    updater::launch_and_exit(&app, installer)
+}
+
+#[tauri::command]
 fn open_url(app: AppHandle, url: String) -> Result<(), String> {
     app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
 }
@@ -213,6 +235,7 @@ pub fn run() {
                 jobs: Mutex::new(HashMap::new()),
                 sem: Arc::new(Semaphore::new(MAX_PARALLEL)),
                 next_job: AtomicU64::new(1),
+                update: Mutex::new(None),
             });
             // Prepare yt-dlp / ffmpeg in the background right away.
             tauri::async_runtime::spawn(async move {
@@ -230,7 +253,9 @@ pub fn run() {
             cancel,
             reveal,
             open_folder,
-            open_url
+            open_url,
+            check_update,
+            install_update
         ])
         .run(tauri::generate_context!())
         .expect("error while running MusicDownloader");
