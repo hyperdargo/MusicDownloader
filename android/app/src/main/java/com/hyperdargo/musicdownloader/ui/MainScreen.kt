@@ -99,7 +99,9 @@ import com.hyperdargo.musicdownloader.MainViewModel
 import com.hyperdargo.musicdownloader.Source
 import com.hyperdargo.musicdownloader.Storage
 import com.hyperdargo.musicdownloader.Track
+import com.hyperdargo.musicdownloader.YouTubeCookies
 import com.hyperdargo.musicdownloader.formatDuration
+import androidx.compose.ui.platform.LocalContext
 
 private val QUALITIES = listOf(
     "320" to "320 kbps · best quality",
@@ -332,7 +334,11 @@ private fun ErrorBanner(msg: String) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.ErrorOutline, null, tint = Danger)
             Spacer(Modifier.width(10.dp))
-            Text(msg, color = Color(0xFFFFC9C9), style = MaterialTheme.typography.bodySmall)
+            Text(msg, color = Color(0xFFFFC9C9), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            if (YouTubeCookies.isBotCheck(msg)) {
+                val ctx = LocalContext.current
+                TextButton(onClick = { openYouTubeSignIn(ctx) }) { Text("Sign in", color = Accent) }
+            }
         }
     }
 }
@@ -573,6 +579,8 @@ private fun SettingsSheet(vm: MainViewModel, onDismiss: () -> Unit) {
                 }
                 Switch(checked = subfolder, onCheckedChange = vm::setSubfolder)
             }
+            HorizontalDivider(Modifier.padding(vertical = 14.dp), color = Surface3)
+            YouTubeSignInSection()
             HorizontalDivider(Modifier.padding(vertical = 14.dp), color = Surface3)
             Text("Files are saved to", style = MaterialTheme.typography.bodySmall, color = Muted)
             Text(Storage.displayPath, fontWeight = FontWeight.SemiBold)

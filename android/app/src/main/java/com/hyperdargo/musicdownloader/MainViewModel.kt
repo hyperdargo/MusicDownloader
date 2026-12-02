@@ -54,9 +54,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                val msg = (e.message ?: "Something went wrong")
-                    .lineSequence().firstOrNull { it.contains("ERROR") }?.removePrefix("ERROR: ")
-                    ?: e.message ?: "Something went wrong"
+                val msg = YouTubeCookies.friendlyError(e)
                 _search.value = _search.value.copy(loading = false, error = msg.take(200))
             }
         }
