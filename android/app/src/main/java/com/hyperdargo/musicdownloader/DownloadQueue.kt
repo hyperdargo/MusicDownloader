@@ -64,11 +64,8 @@ object DownloadQueue {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    val msg = (e.message ?: e.javaClass.simpleName)
-                        .lineSequence().firstOrNull { it.contains("ERROR") } ?: e.message ?: "Unknown error"
-                    update(id) {
-                        it.copy(state = DlState.FAILED, status = "Failed: " + msg.removePrefix("ERROR: ").take(160))
-                    }
+                    val msg = YouTubeCookies.friendlyError(e)
+                    update(id) { it.copy(state = DlState.FAILED, status = "Failed: " + msg.take(160)) }
                 }
             }
         } catch (e: CancellationException) {

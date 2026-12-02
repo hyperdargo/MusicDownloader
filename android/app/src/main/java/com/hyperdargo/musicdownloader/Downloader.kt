@@ -43,6 +43,7 @@ object Downloader {
                 .addOption("--no-mtime")
                 .addOption("--no-warnings")
                 .addOption("-o", "${tmp.absolutePath}/audio.%(ext)s")
+            YouTubeCookies.apply(ctx, req, tmp)
 
             onProgress(-1f, if (track.url == null) "Finding audio…" else "Starting…")
             YoutubeDL.getInstance().execute(req, processId(jobId)) { progress, _, line ->

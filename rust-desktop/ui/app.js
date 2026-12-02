@@ -288,4 +288,44 @@ document.addEventListener("keydown", (e) => {
     els.prep.classList.add("hidden");
     els.engine.textContent = `always MP3 · engine ${v}`;
   });
+
+  initUpdates();
 })();
+
+// ------------------------------------------------------------------ app updates
+async function initUpdates() {
+  const bar = $("updateBar"), text = $("updateText"), progress = $("updateProgress");
+  const now = $("updateNow"), later = $("updateLater");
+  const show = (msg, bad = false) => {
+    text.textContent = msg;
+    text.classList.toggle("bad", bad);
+    bar.classList.remove("hidden");
+  };
+
+  await listen("update-progress", (e) => {
+    progress.firstElementChild.style.width = `${e.payload}%`;
+    text.textContent = `Downloading update… ${e.payload}%`;
+  });
+  later.addEventListener("click", () => bar.classList.add("hidden"));
+  now.addEventListener("click", async () => {
+    now.disabled = true; later.disabled = true;
+    progress.classList.remove("hidden");
+    show("Downloading update…");
+    try {
+      // On success the installer starts and this app closes.
+      await invoke("install_update");
+    } catch (err) {
+      progress.classList.add("hidden");
+      show(`Update failed: ${err}`, true);
+      now.textContent = "Try again";
+      now.disabled = false; later.disabled = false;
+    }
+  });
+
+  try {
+    const info = await invoke("check_update");
+    if (info) show(`MusicDownloader ${info.version} is available. You have ${info.current}.`);
+  } catch {
+    // Offline or GitHub unreachable: stay quiet, the app works without updates.
+  }
+}

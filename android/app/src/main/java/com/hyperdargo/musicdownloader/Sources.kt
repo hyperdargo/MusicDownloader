@@ -34,12 +34,19 @@ object Sources {
 
     // ------------------------------------------------------------------ YouTube
     private fun ytJson(target: String): JSONObject {
-        val req = YoutubeDLRequest(target)
-            .addOption("--flat-playlist")
-            .addOption("-J")
-            .addOption("--no-warnings")
-        val res = YoutubeDL.getInstance().execute(req)
-        return JSONObject(res.out)
+        val ctx = App.instance
+        val work = java.io.File(ctx.cacheDir, "search/${System.nanoTime()}")
+        try {
+            val req = YoutubeDLRequest(target)
+                .addOption("--flat-playlist")
+                .addOption("-J")
+                .addOption("--no-warnings")
+            YouTubeCookies.apply(ctx, req, work)
+            val res = YoutubeDL.getInstance().execute(req)
+            return JSONObject(res.out)
+        } finally {
+            work.deleteRecursively()
+        }
     }
 
     private fun youtubeSearch(query: String, limit: Int = 25): SearchResult {

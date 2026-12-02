@@ -66,6 +66,16 @@ select {
 }
 select option { background: var(--surface-2); }
 
+/* ---------- update banner ---------- */
+.update-bar {
+  display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px;
+  background: var(--accent-soft); border: 1px solid #1f5a39; border-radius: 999px; margin-top: -4px;
+}
+.update-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+.update-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.update-text.bad { color: #ffc9c9; }
+.update-progress { width: 180px; margin: 0; }
+
 /* ---------- search ---------- */
 .searchbar { display: flex; gap: 10px; }
 .search-wrap { position: relative; flex: 1; }

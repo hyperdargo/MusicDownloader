@@ -23,6 +23,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        YouTubeCookies.init(this)
         createNotificationChannel()
 
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
