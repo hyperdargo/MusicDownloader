@@ -15,13 +15,18 @@ import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
 import com.hyperdargo.musicdownloader.ui.AppTheme
 import com.hyperdargo.musicdownloader.ui.MainScreen
+import com.hyperdargo.musicdownloader.player.PlayerConnection
+import kotlinx.coroutines.flow.MutableStateFlow
 
 class MainActivity : ComponentActivity() {
 
     private val vm: MainViewModel by viewModels()
 
     private val permissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { vm.refreshLibrary() }
+
+    /** Set when the media notification is tapped, so the full player opens. */
+    private val openPlayer = MutableStateFlow(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,18 +34,34 @@ class MainActivity : ComponentActivity() {
         askPermissions()
         if (savedInstanceState == null) {
             handleShare(intent)
+            handlePlayerIntent(intent)
             Updater.checkInBackground(this)
         }
         setContent {
             AppTheme {
-                MainScreen(vm, onOpen = ::openFile)
+                MainScreen(vm, onOpen = ::playInApp, openPlayer = openPlayer)
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        PlayerConnection.connect(this)
+    }
+
+    override fun onStop() {
+        PlayerConnection.release()   // playback continues in PlaybackService
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleShare(intent)
+        handlePlayerIntent(intent)
+    }
+
+    private fun handlePlayerIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_OPEN_PLAYER, false) == true) openPlayer.value = true
     }
 
     /** Links shared from the YouTube / Spotify apps. */
@@ -54,26 +75,29 @@ class MainActivity : ComponentActivity() {
         val wanted = buildList {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            // Needed to list songs saved before a reinstall (files we no longer "own").
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.READ_MEDIA_AUDIO)
+            else add(Manifest.permission.READ_EXTERNAL_STORAGE)
         }.filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
         if (wanted.isNotEmpty()) permissionLauncher.launch(wanted.toTypedArray())
     }
 
-    private fun openFile(uriString: String) {
+    /** Plays a finished download in the built-in player (works offline). */
+    private fun playInApp(uriString: String) {
         Storage.playableUri(this, Uri.parse(uriString)) { uri ->
             runOnUiThread {
                 if (uri == null) {
                     Toast.makeText(this, "Saved in ${Storage.displayPath}", Toast.LENGTH_SHORT).show()
                     return@runOnUiThread
                 }
-                val i = Intent(Intent.ACTION_VIEW)
-                    .setDataAndType(uri, "audio/mpeg")
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                try {
-                    startActivity(i)
-                } catch (_: Exception) {
-                    Toast.makeText(this, "No music player found. File is in ${Storage.displayPath}", Toast.LENGTH_LONG).show()
+                vm.playDownloaded(uri) {
+                    Toast.makeText(this, "Song not found in ${Storage.displayPath}", Toast.LENGTH_SHORT).show()
                 }
             }
         }
+    }
+
+    companion object {
+        const val EXTRA_OPEN_PLAYER = "open_player"
     }
 }
