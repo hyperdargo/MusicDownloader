@@ -33,8 +33,9 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
+        // Request code differs from DownloadService's (0) so the extras aren't overwritten.
         val openApp = PendingIntent.getActivity(
-            this, 0,
+            this, 1,
             Intent(this, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(MainActivity.EXTRA_OPEN_PLAYER, true),

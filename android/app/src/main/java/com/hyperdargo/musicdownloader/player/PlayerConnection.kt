@@ -6,6 +6,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.core.content.ContextCompat
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -22,7 +23,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-data class QueueEntry(val mediaId: String, val title: String, val artist: String) {
+/** [index] is the player's item index; the queue list itself is in play order. */
+data class QueueEntry(val index: Int, val mediaId: String, val title: String, val artist: String) {
     /** Downloads are MediaStore audio rows, so the id is enough to find the file again. */
     val uri: Uri get() = mediaUri(mediaId)
 }
@@ -84,10 +86,12 @@ object PlayerConnection {
         val f = MediaController.Builder(app, token).buildAsync()
         future = f
         f.addListener({
+            if (future !== f) return@addListener   // released / replaced meanwhile (e.g. rotation)
             val c = try {
                 f.get()
             } catch (e: Exception) {
                 future = null
+                pending.clear()
                 _state.value = _state.value.copy(error = "Player unavailable: ${e.message}")
                 return@addListener
             }
@@ -128,7 +132,16 @@ object PlayerConnection {
         }
     }
 
-    fun togglePlay() = controller?.let { if (it.isPlaying) it.pause() else { if (it.playbackState == Player.STATE_IDLE) it.prepare(); it.play() } }
+    fun togglePlay() = controller?.let {
+        if (it.isPlaying) it.pause() else {
+            when (it.playbackState) {
+                Player.STATE_IDLE -> it.prepare()
+                Player.STATE_ENDED -> it.seekToDefaultPosition(it.currentTimeline.getFirstWindowIndex(it.shuffleModeEnabled))
+                else -> Unit
+            }
+            it.play()
+        }
+    }
     fun next() = controller?.seekToNext()
     fun previous() = controller?.seekToPrevious()
     fun seekTo(ms: Long) = controller?.seekTo(ms)
@@ -157,10 +170,24 @@ object PlayerConnection {
         }
     }
 
+    /** Item indices in actual play order (differs from insertion order when shuffled). */
+    private fun playOrder(p: Player): List<Int> {
+        val t = p.currentTimeline
+        if (t.isEmpty) return emptyList()
+        val out = ArrayList<Int>(t.windowCount)
+        var i = t.getFirstWindowIndex(p.shuffleModeEnabled)
+        while (i != C.INDEX_UNSET && out.size < t.windowCount) {
+            out += i
+            i = t.getNextWindowIndex(i, Player.REPEAT_MODE_OFF, p.shuffleModeEnabled)
+        }
+        return out
+    }
+
     private fun publish(p: Player) {
-        val queue = (0 until p.mediaItemCount).map { i ->
+        val queue = playOrder(p).map { i ->
             val item = p.getMediaItemAt(i)
             QueueEntry(
+                index = i,
                 mediaId = item.mediaId,
                 title = item.mediaMetadata.title?.toString().orEmpty(),
                 artist = item.mediaMetadata.artist?.toString().orEmpty(),
@@ -168,7 +195,7 @@ object PlayerConnection {
         }
         _state.value = PlayerState(
             queue = queue,
-            index = if (queue.isEmpty()) -1 else p.currentMediaItemIndex,
+            index = queue.indexOfFirst { it.index == p.currentMediaItemIndex },
             isPlaying = p.isPlaying,
             buffering = p.playbackState == Player.STATE_BUFFERING,
             positionMs = p.currentPosition.coerceAtLeast(0),

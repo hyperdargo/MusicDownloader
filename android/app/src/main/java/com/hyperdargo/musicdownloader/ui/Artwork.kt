@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.size
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /** Reads the cover art embedded in downloaded MP3s (yt-dlp --embed-thumbnail). Offline. */
@@ -38,13 +39,19 @@ object EmbeddedArt {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
     private val missing = HashSet<String>()
+    // A few decodes at a time keeps fast scrolling smooth.
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val decoder = Dispatchers.IO.limitedParallelism(3)
 
     suspend fun load(ctx: Context, uri: Uri, maxPx: Int): ImageBitmap? {
         val key = "$uri@$maxPx"
         cache.get(key)?.let { return it.asImageBitmap() }
         if (synchronized(missing) { key in missing }) return null
-        val bmp = withContext(Dispatchers.IO) { decode(ctx, uri, maxPx) }
-        if (bmp == null) synchronized(missing) { missing += key } else cache.put(key, bmp)
+        val bmp = withContext(decoder) {
+            ensureActive()   // row scrolled away while waiting
+            decode(ctx, uri, maxPx)
+        }
+        if (bmp != null) cache.put(key, bmp)   // only "no embedded art" is remembered, not errors
         return bmp?.asImageBitmap()
     }
 
@@ -52,7 +59,7 @@ object EmbeddedArt {
         val mmr = MediaMetadataRetriever()
         return try {
             mmr.setDataSource(ctx, uri)
-            val bytes = mmr.embeddedPicture ?: return null
+            val bytes = mmr.embeddedPicture ?: return null.also { synchronized(missing) { missing += "$uri@$maxPx" } }
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
             var sample = 1

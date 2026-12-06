@@ -130,7 +130,7 @@ fun NowPlayingSheet(s: PlayerState, onDismiss: () -> Unit) {
                     )
                 }
                 itemsIndexed(s.queue, key = { i, e -> "q$i-${e.mediaId}" }) { i, e ->
-                    QueueRow(e.title, e.artist, e.uri, playing = i == s.index) { PlayerConnection.skipTo(i) }
+                    QueueRow(e.title, e.artist, e.uri, playing = i == s.index) { PlayerConnection.skipTo(e.index) }
                 }
             }
         }
