@@ -101,6 +101,8 @@ import com.hyperdargo.musicdownloader.Storage
 import com.hyperdargo.musicdownloader.Track
 import com.hyperdargo.musicdownloader.YouTubeCookies
 import com.hyperdargo.musicdownloader.formatDuration
+import com.hyperdargo.musicdownloader.player.PlayerConnection
+import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.compose.ui.platform.LocalContext
 
 private val QUALITIES = listOf(
@@ -112,9 +114,11 @@ private val QUALITIES = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(vm: MainViewModel, onOpen: (String) -> Unit) {
+fun MainScreen(vm: MainViewModel, onOpen: (String) -> Unit, openPlayer: MutableStateFlow<Boolean>) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var showSettings by remember { mutableStateOf(false) }
+    val player by PlayerConnection.state.collectAsStateWithLifecycle()
+    val showPlayer by openPlayer.collectAsStateWithLifecycle()
     val downloads by DownloadQueue.items.collectAsStateWithLifecycle()
     val active = downloads.count { !it.finished }
 
@@ -137,6 +141,8 @@ fun MainScreen(vm: MainViewModel, onOpen: (String) -> Unit) {
             )
         },
         bottomBar = {
+          Column(Modifier.background(Surface1)) {
+            MiniPlayer(player, onExpand = { openPlayer.value = true })
             NavigationBar(containerColor = Surface1) {
                 val itemColors = NavigationBarItemDefaults.colors(
                     selectedIconColor = MaterialTheme.colorScheme.onPrimary,
@@ -155,14 +161,24 @@ fun MainScreen(vm: MainViewModel, onOpen: (String) -> Unit) {
                     },
                     label = { Text("Downloads") },
                 )
+                NavigationBarItem(
+                    selected = tab == 2, onClick = { tab = 2 }, colors = itemColors,
+                    icon = { Icon(Icons.Filled.LibraryMusic, null) }, label = { Text("Library") },
+                )
             }
+          }
         },
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
-            if (tab == 0) SearchTab(vm, onShowDownloads = { tab = 1 })
-            else DownloadsTab(vm, downloads, onOpen)
+            when (tab) {
+                0 -> SearchTab(vm, onShowDownloads = { tab = 1 })
+                1 -> DownloadsTab(vm, downloads, onOpen)
+                else -> LibraryTab(vm)
+            }
         }
     }
+
+    if (showPlayer && player.current != null) NowPlayingSheet(player) { openPlayer.value = false }
 
     if (showSettings) SettingsSheet(vm) { showSettings = false }
     UpdateDialog()

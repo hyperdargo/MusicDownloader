@@ -8,7 +8,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import android.content.ContentUris
+import android.net.Uri
+import com.hyperdargo.musicdownloader.player.LocalLibrary
+import com.hyperdargo.musicdownloader.player.LocalTrack
+import com.hyperdargo.musicdownloader.player.PlayerConnection
 import kotlinx.coroutines.withContext
 
 data class SearchUi(
@@ -38,6 +45,39 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val prepStatus: StateFlow<String?> = App.instance.prepStatus
 
     private var searchJob: Job? = null
+
+    // ------------------------------------------------------------------ offline library
+    private val _library = MutableStateFlow<List<LocalTrack>?>(null)   // null = not loaded yet
+    val library: StateFlow<List<LocalTrack>?> = _library
+    private var libraryJob: Job? = null
+
+    init {
+        // Re-scan whenever another download finishes, so new songs show up as playable.
+        viewModelScope.launch {
+            DownloadQueue.items
+                .map { list -> list.count { it.succeeded } }
+                .distinctUntilChanged()
+                .collect { refreshLibrary() }
+        }
+    }
+
+    fun refreshLibrary() {
+        libraryJob?.cancel()
+        libraryJob = viewModelScope.launch { _library.value = LocalLibrary.load(getApplication()) }
+    }
+
+    fun play(tracks: List<LocalTrack>, start: Int = 0, shuffle: Boolean = false) =
+        PlayerConnection.play(getApplication(), tracks, start, shuffle)
+
+    /** Play a just-finished download in-app, with the rest of the library queued after it. */
+    fun playDownloaded(uri: Uri, onMissing: () -> Unit) {
+        viewModelScope.launch {
+            val all = LocalLibrary.load(getApplication()).also { _library.value = it }
+            val id = runCatching { ContentUris.parseId(uri) }.getOrNull()
+            val start = all.indexOfFirst { it.id == id }
+            if (start >= 0) play(all, start) else onMissing()
+        }
+    }
 
     fun runSearch(text: String = query.value) {
         val q = text.trim()
