@@ -84,4 +84,11 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.mpatric:mp3agic:0.9.1")
+
+    // In-app player: background playback, queue, notification + lock-screen controls
+    val media3 = "1.5.1"
+    implementation("androidx.media3:media3-exoplayer:$media3")
+    implementation("androidx.media3:media3-session:$media3")
+
+    testImplementation("junit:junit:4.13.2")
 }
