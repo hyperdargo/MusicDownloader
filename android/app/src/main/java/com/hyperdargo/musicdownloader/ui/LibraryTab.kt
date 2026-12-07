@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -28,6 +29,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +48,7 @@ import com.hyperdargo.musicdownloader.Storage
 import com.hyperdargo.musicdownloader.formatDuration
 import com.hyperdargo.musicdownloader.player.LocalTrack
 import com.hyperdargo.musicdownloader.player.PlayerConnection
+import com.hyperdargo.musicdownloader.player.formatBytes
 
 /** Everything already downloaded to this phone — plays without internet. */
 @Composable
@@ -60,7 +63,7 @@ fun LibraryTab(vm: MainViewModel) {
         return
     }
     if (tracks.isEmpty()) {
-        EmptyLibrary(); return
+        EmptyLibrary(onRefresh = vm::refreshLibrary); return
     }
 
     val playingId = player.current?.mediaId
@@ -69,7 +72,15 @@ fun LibraryTab(vm: MainViewModel) {
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item(key = "head") { LibraryHeader(tracks.size, onPlay = { vm.play(tracks) }, onShuffle = { vm.play(tracks, shuffle = true) }) }
+        item(key = "head") {
+            LibraryHeader(
+                count = tracks.size,
+                totalBytes = tracks.sumOf { it.sizeBytes },
+                onPlay = { vm.play(tracks) },
+                onShuffle = { vm.play(tracks, shuffle = true) },
+                onRefresh = vm::refreshLibrary,
+            )
+        }
         itemsIndexed(tracks, key = { _, t -> t.id }) { i, t ->
             LibraryRow(t, playing = t.id.toString() == playingId) { vm.play(tracks, i) }
         }
@@ -77,13 +88,24 @@ fun LibraryTab(vm: MainViewModel) {
 }
 
 @Composable
-private fun LibraryHeader(count: Int, onPlay: () -> Unit, onShuffle: () -> Unit) {
+private fun LibraryHeader(
+    count: Int,
+    totalBytes: Long,
+    onPlay: () -> Unit,
+    onShuffle: () -> Unit,
+    onRefresh: () -> Unit,
+) {
     Column(Modifier.padding(start = 4.dp, top = 4.dp, bottom = 4.dp)) {
-        Text("Library", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        Text(
-            "$count songs · saved in ${Storage.displayPath} · play offline",
-            style = MaterialTheme.typography.bodySmall, color = Muted,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Library", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "$count songs · ${formatBytes(totalBytes)} · ${Storage.displayPath} · plays offline",
+                    style = MaterialTheme.typography.bodySmall, color = Muted,
+                )
+            }
+            IconButton(onClick = onRefresh) { Icon(Icons.Filled.Refresh, "Rescan library", tint = Muted) }
+        }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(
@@ -148,7 +170,7 @@ private fun LibraryRow(t: LocalTrack, playing: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun EmptyLibrary() {
+private fun EmptyLibrary(onRefresh: () -> Unit) {
     Column(
         Modifier.fillMaxSize().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -162,5 +184,14 @@ private fun EmptyLibrary() {
             "Songs you download show up here and play without internet.",
             color = Muted, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium,
         )
+        Spacer(Modifier.height(14.dp))
+        FilledTonalButton(
+            onClick = onRefresh,
+            colors = ButtonDefaults.filledTonalButtonColors(containerColor = Color(0xFF16402A), contentColor = Accent),
+        ) {
+            Icon(Icons.Filled.Refresh, null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("Rescan", fontWeight = FontWeight.SemiBold)
+        }
     }
 }

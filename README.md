@@ -187,6 +187,8 @@ There's also a native Android app in [`android/`](android), built with Kotlin an
 - 🔔 **Downloads keep running in the background**, with a progress notification.
 - 📂 **Files are saved to `Music/MusicDownloader`**, so they show up in any music player.
 - 🔄 **The download engine updates itself** once a day, so it keeps up with YouTube changes.
+- 🎧 **Built-in player**: library, queue, seek, next/previous, shuffle, repeat, volume, a now-playing sheet, and headset/lock-screen/media-key controls. It remembers the song and position, and keeps playing in the background.
+- 📴 **Plays offline**: the Library tab lists every downloaded MP3 with its folder and total size, and plays them with no connection. A missing or corrupt file is skipped with a message instead of stopping the queue.
 
 > [!NOTE]
 > GitHub Actions builds the APK automatically ([`.github/workflows/android.yml`](.github/workflows/android.yml)) on every change to `android/`. To build it yourself, open `android/` in Android Studio, or run `./gradlew assembleRelease`.
