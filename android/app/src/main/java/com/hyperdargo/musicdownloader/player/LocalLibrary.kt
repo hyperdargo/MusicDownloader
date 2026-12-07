@@ -2,6 +2,7 @@ package com.hyperdargo.musicdownloader.player
 
 import android.content.ContentUris
 import android.content.Context
+import android.database.Cursor
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -19,6 +20,7 @@ data class LocalTrack(
     val durationMs: Long,
     val folder: String?,      // playlist / album sub-folder, null = root
     val dateAdded: Long,
+    val sizeBytes: Long,
 )
 
 /**
@@ -29,22 +31,38 @@ object LocalLibrary {
 
     suspend fun load(ctx: Context): List<LocalTrack> = withContext(Dispatchers.IO) {
         try {
-            query(ctx)
+            query(ctx, rootSelection())
         } catch (e: SecurityException) {
             emptyList() // storage permission not granted yet
         }
     }
 
-    private fun query(ctx: Context): List<LocalTrack> {
-        val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+    /** The track behind a MediaStore id, e.g. a download that the scan has not seen yet. */
+    suspend fun find(ctx: Context, id: Long): LocalTrack? = withContext(Dispatchers.IO) {
+        try {
+            query(ctx, "${MediaStore.Audio.Media._ID} = ?" to arrayOf(id.toString())).firstOrNull()
+        } catch (e: SecurityException) {
+            null
+        }
+    }
+
+    private fun rootSelection(): Pair<String, Array<String>> {
         val modern = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
         @Suppress("DEPRECATION")
         val pathCol = if (modern) MediaStore.Audio.Media.RELATIVE_PATH else MediaStore.Audio.Media.DATA
-        val (selection, arg) = if (modern) {
-            "$pathCol LIKE ?" to "${rootRelativePath()}%"
+        return if (modern) {
+            "$pathCol LIKE ?" to arrayOf("${rootRelativePath()}%")
         } else {
-            "$pathCol LIKE ?" to "%/${rootRelativePath()}%"
+            "$pathCol LIKE ?" to arrayOf("%/${rootRelativePath()}%")
         }
+    }
+
+    private fun query(ctx: Context, where: Pair<String, Array<String>>): List<LocalTrack> {
+        val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        val (selection, args) = where
+        @Suppress("DEPRECATION")
+        val pathCol = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) MediaStore.Audio.Media.RELATIVE_PATH
+        else MediaStore.Audio.Media.DATA
         val projection = arrayOf(
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.TITLE,
@@ -54,28 +72,32 @@ object LocalLibrary {
             MediaStore.Audio.Media.DATE_ADDED,
             MediaStore.Audio.Media.DISPLAY_NAME,
             pathCol,
+            MediaStore.Audio.Media.SIZE,
         )
         val out = mutableListOf<LocalTrack>()
         ctx.contentResolver.query(
-            collection, projection, selection, arrayOf(arg),
+            collection, projection, selection, args,
             "${MediaStore.Audio.Media.DATE_ADDED} DESC",
         )?.use { c ->
-            while (c.moveToNext()) {
-                val id = c.getLong(0)
-                val displayName = c.getString(6).orEmpty()
-                out += LocalTrack(
-                    id = id,
-                    uri = ContentUris.withAppendedId(collection, id),
-                    title = c.getString(1)?.takeIf { it.isNotBlank() } ?: displayName.substringBeforeLast('.'),
-                    artist = cleanArtist(c.getString(2)),
-                    album = c.getString(3)?.takeIf { it.isNotBlank() },
-                    durationMs = c.getLong(4),
-                    folder = folderOf(c.getString(7).orEmpty()),
-                    dateAdded = c.getLong(5),
-                )
-            }
+            while (c.moveToNext()) out += c.toTrack(collection)
         }
         return out
+    }
+
+    private fun Cursor.toTrack(collection: Uri): LocalTrack {
+        val id = getLong(0)
+        val displayName = getString(6).orEmpty()
+        return LocalTrack(
+            id = id,
+            uri = ContentUris.withAppendedId(collection, id),
+            title = getString(1)?.takeIf { it.isNotBlank() } ?: displayName.substringBeforeLast('.'),
+            artist = cleanArtist(getString(2)),
+            album = getString(3)?.takeIf { it.isNotBlank() },
+            durationMs = getLong(4),
+            folder = folderOf(getString(7).orEmpty()),
+            dateAdded = getLong(5),
+            sizeBytes = getLong(8).coerceAtLeast(0L),
+        )
     }
 
     private fun rootRelativePath() = "Music/${Storage.ROOT}/"

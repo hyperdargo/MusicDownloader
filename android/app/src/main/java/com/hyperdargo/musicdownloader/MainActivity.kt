@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         askPermissions()
+        openPlayer.value = savedInstanceState?.getBoolean(KEY_PLAYER_OPEN, false) ?: false
         if (savedInstanceState == null) {
             handleShare(intent)
             handlePlayerIntent(intent)
@@ -58,6 +59,11 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         handleShare(intent)
         handlePlayerIntent(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean(KEY_PLAYER_OPEN, openPlayer.value)
+        super.onSaveInstanceState(outState)
     }
 
     private fun handlePlayerIntent(intent: Intent?) {
@@ -99,5 +105,6 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_OPEN_PLAYER = "open_player"
+        private const val KEY_PLAYER_OPEN = "player_sheet_open"
     }
 }
