@@ -79,6 +79,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalFocusManager
@@ -102,6 +108,8 @@ import com.hyperdargo.musicdownloader.Track
 import com.hyperdargo.musicdownloader.YouTubeCookies
 import com.hyperdargo.musicdownloader.formatDuration
 import com.hyperdargo.musicdownloader.player.PlayerConnection
+import com.hyperdargo.musicdownloader.player.formatBytes
+import com.hyperdargo.musicdownloader.player.libraryKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.compose.ui.platform.LocalContext
 
@@ -111,6 +119,21 @@ private val QUALITIES = listOf(
     "192" to "192 kbps",
     "128" to "128 kbps · smallest files",
 )
+
+/** Headset, Bluetooth and TV-remote media keys work anywhere in the app. */
+private fun handleMediaKey(e: KeyEvent): Boolean {
+    if (e.type != KeyEventType.KeyDown) return false
+    return when (e.key) {
+        Key.MediaPlayPause -> { PlayerConnection.togglePlay(); true }
+        Key.MediaPlay -> { PlayerConnection.play(); true }
+        Key.MediaPause -> { PlayerConnection.pause(); true }
+        Key.MediaNext -> { PlayerConnection.next(); true }
+        Key.MediaPrevious -> { PlayerConnection.previous(); true }
+        Key.MediaRewind -> { PlayerConnection.seekBy(-10_000); true }
+        Key.MediaFastForward -> { PlayerConnection.seekBy(10_000); true }
+        else -> false
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -169,7 +192,7 @@ fun MainScreen(vm: MainViewModel, onOpen: (String) -> Unit, openPlayer: MutableS
           }
         },
     ) { pad ->
-        Box(Modifier.padding(pad).fillMaxSize()) {
+        Box(Modifier.padding(pad).fillMaxSize().onPreviewKeyEvent(::handleMediaKey)) {
             when (tab) {
                 0 -> SearchTab(vm, onShowDownloads = { tab = 1 })
                 1 -> DownloadsTab(vm, downloads, onOpen)
@@ -192,6 +215,7 @@ private fun SearchTab(vm: MainViewModel, onShowDownloads: () -> Unit) {
     val selected by vm.selected.collectAsStateWithLifecycle()
     val prep by vm.prepStatus.collectAsStateWithLifecycle()
     val downloads by DownloadQueue.items.collectAsStateWithLifecycle()
+    val downloaded by vm.downloaded.collectAsStateWithLifecycle()
     val byTrack = remember(downloads) { downloads.groupBy { it.track.id }.mapValues { it.value.first() } }
     val focus = LocalFocusManager.current
     val clipboard = LocalClipboardManager.current
@@ -284,8 +308,10 @@ private fun SearchTab(vm: MainViewModel, onShowDownloads: () -> Unit) {
                         track = t,
                         checked = t.id in selected,
                         dl = byTrack[t.id],
+                        onDevice = libraryKey(t.fileName) in downloaded,
                         onCheck = { vm.toggle(t.id) },
                         onDownload = { vm.download(listOf(t)) },
+                        onPlayDevice = { vm.playDownloadedTrack(t) },
                     )
                 }
             }
@@ -394,8 +420,10 @@ private fun ResultRow(
     track: Track,
     checked: Boolean,
     dl: DownloadItem?,
+    onDevice: Boolean,
     onCheck: () -> Unit,
     onDownload: () -> Unit,
+    onPlayDevice: () -> Unit,
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = if (checked) Color(0xFF1B2E23) else Surface1),
@@ -418,6 +446,10 @@ private fun ResultRow(
                 Spacer(Modifier.height(3.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SourceBadge(track.source)
+                    if (onDevice) {
+                        Spacer(Modifier.width(6.dp))
+                        DownloadedChip()
+                    }
                     val meta = listOf(track.artist, formatDuration(track.durationSec)).filter { it.isNotBlank() }
                     if (meta.isNotEmpty()) {
                         Text(
@@ -428,13 +460,13 @@ private fun ResultRow(
                 }
             }
             Spacer(Modifier.width(6.dp))
-            RowAction(dl, onDownload)
+            RowAction(dl, onDevice, onDownload, onPlayDevice)
         }
     }
 }
 
 @Composable
-private fun RowAction(dl: DownloadItem?, onDownload: () -> Unit) {
+private fun RowAction(dl: DownloadItem?, onDevice: Boolean, onDownload: () -> Unit, onPlayDevice: () -> Unit) {
     Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
         when (dl?.state) {
             DlState.QUEUED -> CircularProgressIndicator(Modifier.size(26.dp), color = Muted, strokeWidth = 3.dp)
@@ -447,14 +479,34 @@ private fun RowAction(dl: DownloadItem?, onDownload: () -> Unit) {
             DlState.DONE, DlState.EXISTED ->
                 Icon(Icons.Filled.CheckCircle, "Saved", tint = Accent, modifier = Modifier.size(30.dp))
             else -> FilledTonalIconButton(
-                onClick = onDownload,
+                onClick = if (onDevice) onPlayDevice else onDownload,
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                     containerColor = Color(0xFF16402A), contentColor = Accent,
                 ),
             ) {
-                Icon(if (dl?.state == DlState.FAILED) Icons.Filled.Refresh else Icons.Filled.Download, "Download MP3")
+                Icon(
+                    when {
+                        onDevice -> Icons.Filled.PlayArrow
+                        dl?.state == DlState.FAILED -> Icons.Filled.Refresh
+                        else -> Icons.Filled.Download
+                    },
+                    if (onDevice) "Play downloaded" else "Download MP3",
+                )
             }
         }
+    }
+}
+
+/** Small badge on a search result that is already saved on the phone. */
+@Composable
+private fun DownloadedChip() {
+    Row(
+        Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF16402A)).padding(horizontal = 6.dp, vertical = 1.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.DownloadDone, null, tint = Accent, modifier = Modifier.size(10.dp))
+        Spacer(Modifier.width(3.dp))
+        Text("Downloaded", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -568,6 +620,7 @@ private fun DownloadRow(d: DownloadItem, onCancel: () -> Unit, onRetry: () -> Un
 private fun SettingsSheet(vm: MainViewModel, onDismiss: () -> Unit) {
     val quality by vm.quality.collectAsStateWithLifecycle()
     val subfolder by vm.subfolder.collectAsStateWithLifecycle()
+    val library by vm.library.collectAsStateWithLifecycle()
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Surface1) {
         Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 32.dp)) {
             Text("Settings", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -604,8 +657,15 @@ private fun SettingsSheet(vm: MainViewModel, onDismiss: () -> Unit) {
             Text("Files are saved to", style = MaterialTheme.typography.bodySmall, color = Muted)
             Text(Storage.displayPath, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(4.dp))
+            val lib = library
             Text(
-                "They appear in any music player app.",
+                if (lib == null) "Scanning…"
+                else "${lib.size} songs · ${formatBytes(lib.sumOf { it.sizeBytes })} on this phone",
+                style = MaterialTheme.typography.bodySmall, color = Muted,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "They appear in any music player and play without internet.",
                 style = MaterialTheme.typography.bodySmall, color = Muted,
             )
         }
